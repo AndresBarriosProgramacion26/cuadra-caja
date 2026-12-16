@@ -6,6 +6,8 @@ Mesa de conciliación local para revisar dos archivos CSV en pesos colombianos. 
 - Por cada clave **fecha + referencia + monto**, una fila de cada lado se clasifica como **Conciliado**; si falta un lado, **Pendiente**; si ambos están presentes pero hay duplicados, **Ambiguo**. No asigna duplicados de forma arbitraria.
 - Archivos UTF-8 de hasta 2 MB y 10.000 movimientos cada uno. Los datos no salen del navegador ni se guardan en servidor. Usa la muestra ficticia para explorar.
 
+- **Descargar diferencias (CSV):** exporta todos los pendientes y ambiguos aunque la tabla tenga un filtro activo. Incluye cantidades e índices de los registros de datos de ambos archivos (primer dato = 1). No contiene coincidencias; si no hay diferencias, el botón se desactiva. Las referencias que pueden confundirse con fórmulas reciben un apóstrofo inicial en la copia. Los montos siguen siendo enteros. La descarga se genera localmente.
+
 ## Ejecutar y verificar
 
 ```sh
@@ -15,3 +17,5 @@ node --test tests/*.test.mjs
 ```
 
 La [guía de diseño y evolución](docs/DESIGN.md) describe pantallas, estados y alcance.
+
+Para la prueba en Chromium a 390 px: instala Playwright y su navegador, luego corre `python3 tests/smoke.py`. Si ya tienes un binario de Chromium compatible, puedes indicar su ruta con `CHROMIUM_PATH`.
