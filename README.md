@@ -19,3 +19,6 @@ node --test tests/*.test.mjs
 La [guía de diseño y evolución](docs/DESIGN.md) describe pantallas, estados y alcance.
 
 Para la prueba en Chromium a 390 px: instala Playwright y su navegador, luego corre `python3 tests/smoke.py`. Si ya tienes un binario de Chromium compatible, puedes indicar su ruta con `CHROMIUM_PATH`.
+
+### Revisión manual de duplicados
+En **Revisión manual**, selecciona un grupo ambiguo y un registro de cada fuente. **Vincular registros** marca esa pareja como revisada sin modificar los CSV. La lista **Vínculos manuales activos** muestra los números de los registros y permite deshacer cada vínculo. Si tras vincular aún quedan registros de ambos lados, el grupo sigue ambiguo incluso cuando solo queda una pareja posible. Si quedan de un solo lado, pasan a pendientes. La descarga de diferencias incluye solo los registros pendientes o ambiguos restantes. Los números son posiciones de datos, sin encabezado. Cargar otra comparación borra los vínculos y no se usa almacenamiento persistente.
