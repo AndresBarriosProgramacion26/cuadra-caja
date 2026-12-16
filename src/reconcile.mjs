@@ -1,3 +1,21 @@
+function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+}
+
+export function reconciliationPeriod(start = '', end = '') {
+  if ((start !== '' && !isCalendarDate(start)) || (end !== '' && !isCalendarDate(end)))
+    throw Error('Escribe una fecha válida en el período.');
+  if (start && end && start > end)
+    throw Error('La fecha Desde no puede ser posterior a Hasta.');
+  return { start, end };
+}
+
+export function recordsInPeriod(records, {start, end}) {
+  return records.filter(({fecha}) => (!start || fecha >= start) && (!end || fecha <= end));
+}
+
 export function parseCsv(source) {
   const input=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   const rows=[]; let row=[], field='', mode='bare';
@@ -21,8 +39,7 @@ export function parseCsv(source) {
     const [fecha,raw,monto]=r;
     if(r.length!==3)throw Error(`Registro ${i+1}: se esperan 3 columnas.`);
     const ref=raw.trim();
-    const dt=/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&new Date(`${fecha}T00:00:00Z`);
-    if(!dt || !Number.isFinite(+dt)||dt.toISOString().slice(0,10)!==fecha)throw Error(`Registro ${i+1}: fecha inválida (AAAA-MM-DD).`);
+    if(!isCalendarDate(fecha))throw Error(`Registro ${i+1}: fecha inválida (AAAA-MM-DD).`);
     if(!ref || ref.length>100 || /[\u0000-\u001f]/.test(ref))throw Error(`Registro ${i+1}: referencia inválida.`);
     if(!/^-?(0|[1-9]\d{0,14})$/.test(monto))throw Error(`Registro ${i+1}: usa pesos enteros sin separadores.`);
     return {fecha,ref,monto:BigInt(monto),registro:i+1};

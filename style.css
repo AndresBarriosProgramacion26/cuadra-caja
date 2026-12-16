@@ -12,3 +12,8 @@ main>section,.fields>*{min-width:0}
 #summary-metrics div{min-width:0;border-block-start:1px solid var(--line,#bdc7ba);padding:.35rem 0}
 #summary-metrics dd{margin:0;font-weight:700}
 #summary-status:empty{display:none}
+
+fieldset{min-inline-size:0;margin:1rem 0;padding:.85rem 1rem;border:1px solid #bdc7ba;border-radius:.5rem}
+legend{padding:0 .35rem;font-weight:700}
+fieldset p{margin:.15rem 0 .8rem}
+#period-result{border-inline-start:3px solid #224e3e;padding-inline-start:.7rem}

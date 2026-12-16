@@ -90,9 +90,40 @@ try:
         final=load_summary()
         assert final["Vínculos manuales activos"]==0 and final["Caja por revisar"]==0
         assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+        data_by_side = {
+            "#caja": b"fecha,referencia,monto_cop\n2026-12-14,OLD,200\n2026-12-15,PAIR,500\n2026-12-16,KEEP,100\n",
+            "#banco": b"fecha,referencia,monto_cop\n2026-12-15,PAIR,500\n2026-12-17,NEW,400\n",
+        }
+        for selector, data in data_by_side.items():
+            page.locator(selector).set_input_files({
+                "name": "periodo.csv", "mimeType": "text/csv", "buffer": data,
+            })
+        page.get_by_label("Desde", exact=True).fill("2026-12-15")
+        page.get_by_label("Hasta", exact=True).fill("2026-12-16")
+        submit = page.get_by_role("button", name="Conciliar archivos")
+        submit.press("Enter")
+        expect(page.locator("#status")).to_contain_text("2 grupos revisados")
+        expect(page.locator("#period-result")).to_contain_text("Fuera del período: 2")
+        assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+        with page.expect_download() as within_period:
+            button.press("Enter")
+        with within_period.value.path().open(encoding="utf-8-sig", newline="") as handle:
+            filtered = list(csv.DictReader(handle))
+        assert [(r["referencia"], r["registros_caja"]) for r in filtered] == [("KEEP", "3")]
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_label("Hasta", exact=True).fill("2026-12-14")
+        submit.press("Enter")
+        expect(page.get_by_role("alert")).to_contain_text("posterior")
+        expect(page.locator("#resultados")).to_be_hidden()
+        page.get_by_label("Hasta", exact=True).fill("")
+        page.get_by_label("Desde", exact=True).fill("2027-01-01")
+        submit.press("Enter")
+        expect(page.locator("#vacio")).to_contain_text("No hay movimientos")
+        expect(button).to_be_disabled()
+        assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
         assert not errors, errors
         browser.close()
-    print("Chromium 390/1280 px: teclado y foco, filtro, vínculo reversible, CSV residual y reinicio.")
+    print("Chromium 390/1280 px: teclado y foco, filtro, vínculo reversible, CSV residual, período inclusivo, alcance vacío y rango inválido.")
 finally:
     server.shutdown()
     server.server_close()
