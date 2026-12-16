@@ -9,7 +9,7 @@
 ## Evolución
 
 1. **Base:** comparación exacta, muestra y filtros. Criterio: detectar los tres estados con archivos ficticios.
-2. **Informe reproducible (implementado):** descarga secundaria, independiente del filtro. Incluye fechas, cantidades e índices lógicos por archivo, preserva el monto exacto y protege referencias que parecen fórmulas. No hay descarga si todo coincide. Queda pendiente un rango de fechas definido por el usuario.
+2. **Informe reproducible (implementado):** descarga secundaria, independiente del filtro. Incluye fechas, cantidades e índices lógicos por archivo, preserva el monto exacto y protege referencias que parecen fórmulas. No hay descarga si todo coincide. El período opcional permite uno o ambos límites, inclusivos; valida rango y archivos antes de conciliar, excluye sin renumerar y anuncia alcance y total excluido junto al resultado. Los CSV de diferencias y resumen reflejan el período aplicado, sin cambiar sus columnas.
 3. **Configuración por archivo:** columnas y separadores definidos por el usuario; vista previa con confirmación explícita. Una regla de coincidencias por cercanía debe proponer, nunca confirmar sola.
 4. **Rendimiento y uso:** paginación, prueba con el máximo admitido, regresión móvil y revisión de teclado.
 
