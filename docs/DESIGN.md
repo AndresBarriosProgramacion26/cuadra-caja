@@ -14,3 +14,5 @@
 4. **Rendimiento y uso:** paginación, prueba con el máximo admitido, regresión móvil y revisión de teclado.
 
 **03 / Revisión manual:** grupo ambiguo → registro de Caja → registro de Banco → vincular. Solo se ofrecen registros todavía libres del mismo grupo exacto. El resumen se actualiza sin tocar archivos y el foco vuelve al selector del grupo o al encabezado de revisión si ya no quedan opciones. Los vínculos activos registran los números de origen; deshacer restaura la opción y el foco. El exportador usa los residuos, sin emparejar automáticamente una pareja residual.
+
+**Resumen general:** plegable de detalle → métricas con unidad explícita → CSV local con las mismas métricas. Es independiente del filtro, permanece disponible con cero diferencias y se actualiza al vincular/deshacer o al reemplazar archivos. No copia valores, referencias ni nombres. Se distinguen las parejas y los grupos de los recuentos de registros. No es un respaldo de decisiones.

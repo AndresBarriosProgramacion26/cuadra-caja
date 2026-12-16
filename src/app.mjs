@@ -1,8 +1,8 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
-let original=[],groups=[],decisions=[];
+let original=[],groups=[],decisions=[],summary=null;
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, found=groups.filter(g=>status==='todos'||g.estado===status);
@@ -19,6 +19,9 @@ function show(a,b){
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
+  summary=reconciliationSummary(original,groups,decisions);
+  e('summary-metrics').replaceChildren(...summaryRows(summary).map(([label,unit,total])=>{const card=document.createElement('div');card.append(tag('dt',label),tag('dd',es.format(total)+' · '+unit.toLowerCase()));return card;}));
+  e('summary-status').textContent='';
   const counts={conciliado:0,pendiente:0,ambiguo:0};groups.forEach(g=>counts[g.estado]++);
   e('metricas').replaceChildren(...Object.entries(labels).map(([k,n])=>{const card=document.createElement('div');card.append(tag('dt',n),tag('dd',counts[k]));return card;}));
   e('exportar').disabled = counts.pendiente + counts.ambiguo === 0;
@@ -39,18 +42,21 @@ e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Prom
 e('demo').addEventListener('click',()=>run(()=>[muestra([['V-001',45000],['V-002',80000],['V-003',25000],['V-003',25000]]),muestra([['V-001',45000],['V-003',25000],['T-099',-12000]])]));
 e('filtro').addEventListener('change',draw);
 
-e('exportar').addEventListener('click', () => {
-  if (e('exportar').disabled) return;
-  const data = new Blob([exportDifferences(groups)], {type:'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(data);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'cuadra-caja-diferencias.csv';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  e('export-status').textContent = 'Se solicitó la descarga del informe.';
+function downloadCSV(text,filename){
+  const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+e('exportar').addEventListener('click',()=>{
+  if(e('exportar').disabled||e('resultados').hidden)return;
+  downloadCSV(exportDifferences(groups),'cuadra-caja-diferencias.csv');
+  e('export-status').textContent='Se solicitó la descarga del informe.';
+});
+e('download-summary').addEventListener('click',()=>{
+  if(!summary||e('resultados').hidden)return;
+  downloadCSV(exportSummary(summary),'cuadra-caja-resumen.csv');
+  e('summary-status').textContent='Resumen de conciliación preparado para descargar.';
 });
 
 const labelGroup=(row)=>`${row.fecha} · ${row.ref} · ${es.format(row.monto)} COP`;

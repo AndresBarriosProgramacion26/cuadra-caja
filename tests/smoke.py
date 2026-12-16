@@ -26,6 +26,20 @@ try:
         expect(page.locator("#status")).to_contain_text("4 grupos revisados")
         page.get_by_label("Filtrar estado").select_option("conciliado")
         expect(page.locator("#filas tr")).to_have_count(1)
+        page.get_by_text("Resumen general de la conciliación",exact=True).press("Enter")
+        summary_button=page.get_by_role("button", name="Descargar resumen (CSV)")
+        def load_summary():
+            with page.expect_download() as result:
+                summary_button.press("Enter")
+            report=result.value
+            assert report.suggested_filename=="cuadra-caja-resumen.csv"
+            assert "V-003" not in report.path().read_text()
+            with report.path().open(encoding="utf-8-sig",newline="") as handle:
+                return {r["Métrica"]:int(r["Total"]) for r in csv.DictReader(handle)}
+        first=load_summary()
+        assert first["Coincidencias automáticas"]==1 and first["Vínculos manuales activos"]==0
+        assert first["Grupos ambiguos"]==1 and first["Caja por revisar"]==3
+
         button = page.get_by_role("button", name="Descargar diferencias (CSV)")
         button.focus()
         with page.expect_download() as result:
@@ -47,6 +61,9 @@ try:
             page.locator("#manual-vincular").press("Enter")
             expect(page.locator("#revision-manual")).to_be_focused()
             expect(page.locator("#manual-auditoria li")).to_have_count(1)
+            paired_summary=load_summary()
+            assert paired_summary["Vínculos manuales activos"]==1
+            assert paired_summary["Grupos ambiguos"]==0 and paired_summary["Caja por revisar"]==2
             with page.expect_download() as paired:
                 button.press("Enter")
             with paired.value.path().open(encoding="utf-8-sig", newline="") as handle:
@@ -55,6 +72,7 @@ try:
             page.get_by_role("button",name="Deshacer vínculo Caja 3 con Banco 2").press("Enter")
             expect(page.locator("#manual-grupo")).to_be_focused()
             expect(page.locator("#manual-auditoria li")).to_have_count(0)
+            assert load_summary()==first
             assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
         page.locator("#manual-caja").select_option("3")
         page.locator("#manual-banco").select_option("2")
@@ -69,6 +87,8 @@ try:
         expect(button).to_be_disabled()
         expect(page.locator("#manual-auditoria li")).to_have_count(0)
         expect(page.locator("#export-help")).to_contain_text("No hay diferencias")
+        final=load_summary()
+        assert final["Vínculos manuales activos"]==0 and final["Caja por revisar"]==0
         assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
         assert not errors, errors
         browser.close()

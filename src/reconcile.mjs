@@ -90,3 +90,32 @@ export function applyManualPairs(original,decisions){
     return {...group,caja,banco,estado,source:group.caja[0]??group.banco[0]};
   });
 }
+
+export function reconciliationSummary(original,current,decisions){
+  const out={caja:0,banco:0,automaticos:0,manuales:decisions.length,gruposPendientes:0,gruposAmbiguos:0,cajaPorRevisar:0,bancoPorRevisar:0};
+  for(const group of original){
+    out.caja+=group.caja.length;out.banco+=group.banco.length;
+    if(group.estado==='conciliado')out.automaticos++;
+  }
+  for(const group of current){
+    if(group.estado==='conciliado')continue;
+    if(group.estado==='pendiente')out.gruposPendientes++;
+    if(group.estado==='ambiguo')out.gruposAmbiguos++;
+    out.cajaPorRevisar+=group.caja.length;out.bancoPorRevisar+=group.banco.length;
+  }
+  return out;
+}
+const summaryOrder=[
+  ['caja','Registros de Caja','Registros'],
+  ['banco','Registros de Banco','Registros'],
+  ['automaticos','Coincidencias automáticas','Parejas'],
+  ['manuales','Vínculos manuales activos','Parejas'],
+  ['gruposPendientes','Grupos pendientes','Grupos'],
+  ['gruposAmbiguos','Grupos ambiguos','Grupos'],
+  ['cajaPorRevisar','Caja por revisar','Registros'],
+  ['bancoPorRevisar','Banco por revisar','Registros'],
+];
+export function summaryRows(summary){return summaryOrder.map(([key,label,unit])=>[label,unit,summary[key]]);}
+export function exportSummary(summary){
+  return '\uFEFF'+[['Métrica','Unidad','Total'],...summaryRows(summary)].map(row=>row.map(x=>quoteCell(x)).join(',')).join('\r\n')+'\r\n';
+}
