@@ -1,4 +1,4 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,reconciliationPeriod,recordsInPeriod} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
@@ -13,9 +13,16 @@ function draw(){
     cells[2].className='num';cells[5].className='badge '+g.estado;row.append(...cells);fragment.append(row);
   }
   e('filas').replaceChildren(fragment);e('tabla').hidden=!found.length;e('vacio').hidden=!!found.length;
+  e('vacio').textContent=groups.length?'No hay grupos con este estado.':'No hay movimientos en la comparación seleccionada.';
 }
-function show(a,b){
-  original=reconcile(parseCsv(a),parseCsv(b));decisions=[];e('filtro').value='todos';e('manual-status').textContent='';refresh();
+function show(a,b,period){
+  const allCaja=parseCsv(a),allBanco=parseCsv(b);
+  const caja=recordsInPeriod(allCaja,period),banco=recordsInPeriod(allBanco,period);
+  original=reconcile(caja,banco);
+  const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
+  const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
+  e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
+  decisions=[];e('filtro').value='todos';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -33,7 +40,12 @@ function refresh(){
 }
 async function run(load){
   e('error').hidden=true;e('resultados').hidden=true;e('procesar').disabled=e('demo').disabled=true;e('status').textContent='Procesando archivos…';
-  try{show(...await load());}catch(err){e('status').textContent='No se pudo completar la conciliación.';e('error').textContent=err.message;e('error').hidden=false;}finally{e('procesar').disabled=e('demo').disabled=false;}
+  try{
+    const from=e('period-start'), to=e('period-end');
+    if (from.validity.badInput || to.validity.badInput) throw Error('Escribe una fecha válida en el período.');
+    const period=reconciliationPeriod(from.value,to.value);
+    show(...await load(),period);
+  }catch(err){e('status').textContent='No se pudo completar la conciliación.';e('error').textContent=err.message;e('error').hidden=false;}finally{e('procesar').disabled=e('demo').disabled=false;}
 }
 e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Promise.all(['caja','banco'].map(async id=>{
   const f=e(id).files[0];if(!f||f.size>2*1024*1024)throw Error('Selecciona un CSV de hasta 2 MB para cada fuente.');
