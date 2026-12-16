@@ -1,0 +1,39 @@
+export function parseCsv(source) {
+  const input=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  const rows=[]; let row=[], field='', mode='bare';
+  for(let i=0;i<=input.length;i++){
+    const ch=i===input.length?'\n':input[i];
+    if(mode==='quoted'){
+      if(i===input.length)throw Error('Campo sin comillas de cierre.');
+      if(ch==='"' && input[i+1]==='"'){field+='"';i++;}
+      else if(ch==='"')mode='closed'; else field+=ch;
+    }else if(ch===',' || ch==='\n'){
+      row.push(field);field='';mode='bare';
+      if(ch==='\n'){if(row.length>1 || row[0]!=='')rows.push(row);row=[];}
+    }else if(mode==='closed'){throw Error('Hay caracteres después de las comillas de cierre.');}
+    else if(ch==='"'){if(field)throw Error('Comillas inesperadas.');mode='quoted';}
+    else field+=ch;
+  }
+  const [header,...records]=rows;
+  if(!header || header.join(',')!=='fecha,referencia,monto_cop')throw Error('Encabezado esperado: fecha,referencia,monto_cop.');
+  if(records.length>10000)throw Error('Máximo 10.000 movimientos por archivo.');
+  return records.map((r,i)=>{
+    const [fecha,raw,monto]=r;
+    if(r.length!==3)throw Error(`Registro ${i+1}: se esperan 3 columnas.`);
+    const ref=raw.trim();
+    const dt=/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&new Date(`${fecha}T00:00:00Z`);
+    if(!dt || !Number.isFinite(+dt)||dt.toISOString().slice(0,10)!==fecha)throw Error(`Registro ${i+1}: fecha inválida (AAAA-MM-DD).`);
+    if(!ref || ref.length>100 || /[\u0000-\u001f]/.test(ref))throw Error(`Registro ${i+1}: referencia inválida.`);
+    if(!/^-?(0|[1-9]\d{0,14})$/.test(monto))throw Error(`Registro ${i+1}: usa pesos enteros sin separadores.`);
+    return {fecha,ref,monto:BigInt(monto),registro:i+1};
+  });
+}
+export function reconcile(caja,banco){
+  const groups=new Map();
+  for(const [lado,registros] of [['caja',caja],['banco',banco]])for(const r of registros){
+    const k=JSON.stringify([r.fecha,r.ref,r.monto.toString()]);
+    if(!groups.has(k))groups.set(k,{caja:[],banco:[]});
+    groups.get(k)[lado].push(r);
+  }
+  return [...groups.values()].map(g=>({...g,estado:!g.caja.length||!g.banco.length?'pendiente':g.caja.length===1&&g.banco.length===1?'conciliado':'ambiguo'}));
+}
