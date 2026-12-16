@@ -6,3 +6,9 @@ main>section,.fields>*{min-width:0}
 .manual{margin-top:2rem;border-top:1px solid currentColor;padding-top:1rem}.manual form{display:grid;gap:.75rem}.manual select{width:100%;min-width:0;max-width:100%}.manual li{overflow-wrap:anywhere;margin:.4rem 0}.manual li button{margin:.25rem 0}
 
 #manual-vincular:disabled{cursor:not-allowed}
+.summary-panel{border:1px solid var(--line,#bdc7ba);padding:.75rem;margin:1rem 0}
+.summary-panel summary{cursor:pointer;font-weight:700}
+#summary-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem}
+#summary-metrics div{min-width:0;border-block-start:1px solid var(--line,#bdc7ba);padding:.35rem 0}
+#summary-metrics dd{margin:0;font-weight:700}
+#summary-status:empty{display:none}

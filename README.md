@@ -22,3 +22,6 @@ Para la prueba en Chromium a 390 px: instala Playwright y su navegador, luego co
 
 ### Revisión manual de duplicados
 En **Revisión manual**, selecciona un grupo ambiguo y un registro de cada fuente. **Vincular registros** marca esa pareja como revisada sin modificar los CSV. La lista **Vínculos manuales activos** muestra los números de los registros y permite deshacer cada vínculo. Si tras vincular aún quedan registros de ambos lados, el grupo sigue ambiguo incluso cuando solo queda una pareja posible. Si quedan de un solo lado, pasan a pendientes. La descarga de diferencias incluye solo los registros pendientes o ambiguos restantes. Los números son posiciones de datos, sin encabezado. Cargar otra comparación borra los vínculos y no se usa almacenamiento persistente.
+
+### Resumen general
+Abre **Resumen general de la conciliación** para revisar y descargar los conteos de la comparación completa. Separa parejas automáticas y manuales activas, grupos pendientes y ambiguos, y registros por revisar de Caja y Banco. Vincular, deshacer o cargar otra comparación recalcula el resumen. No contiene referencias, montos, fechas ni nombres de archivos, y se puede descargar aunque todo coincida. Para saber cuáles son los registros, usa **Diferencias**.
