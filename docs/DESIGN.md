@@ -12,3 +12,5 @@
 2. **Informe reproducible (implementado):** descarga secundaria, independiente del filtro. Incluye fechas, cantidades e índices lógicos por archivo, preserva el monto exacto y protege referencias que parecen fórmulas. No hay descarga si todo coincide. Queda pendiente un rango de fechas definido por el usuario.
 3. **Configuración por archivo:** columnas y separadores definidos por el usuario; vista previa con confirmación explícita. Una regla de coincidencias por cercanía debe proponer, nunca confirmar sola.
 4. **Rendimiento y uso:** paginación, prueba con el máximo admitido, regresión móvil y revisión de teclado.
+
+**03 / Revisión manual:** grupo ambiguo → registro de Caja → registro de Banco → vincular. Solo se ofrecen registros todavía libres del mismo grupo exacto. El resumen se actualiza sin tocar archivos y el foco vuelve al selector del grupo o al encabezado de revisión si ya no quedan opciones. Los vínculos activos registran los números de origen; deshacer restaura la opción y el foco. El exportador usa los residuos, sin emparejar automáticamente una pareja residual.

@@ -1,21 +1,24 @@
-import {parseCsv,reconcile,exportDifferences} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
-let groups=[];
+let original=[],groups=[],decisions=[];
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, found=groups.filter(g=>status==='todos'||g.estado===status);
   const fragment=document.createDocumentFragment();
   for(const g of found){
-    const x=g.caja[0]??g.banco[0], row=document.createElement('tr');
+    const x=g.caja[0]??g.banco[0]??g.source, row=document.createElement('tr');
     const cells=[x.fecha,x.ref,es.format(x.monto),g.caja.length,g.banco.length,labels[g.estado]].map(v=>tag('td',v));
     cells[2].className='num';cells[5].className='badge '+g.estado;row.append(...cells);fragment.append(row);
   }
   e('filas').replaceChildren(fragment);e('tabla').hidden=!found.length;e('vacio').hidden=!!found.length;
 }
 function show(a,b){
-  groups=reconcile(parseCsv(a),parseCsv(b));e('filtro').value='todos';
+  original=reconcile(parseCsv(a),parseCsv(b));decisions=[];e('filtro').value='todos';e('manual-status').textContent='';refresh();
+}
+function refresh(){
+  groups=applyManualPairs(original,decisions);
   const counts={conciliado:0,pendiente:0,ambiguo:0};groups.forEach(g=>counts[g.estado]++);
   e('metricas').replaceChildren(...Object.entries(labels).map(([k,n])=>{const card=document.createElement('div');card.append(tag('dt',n),tag('dd',counts[k]));return card;}));
   e('exportar').disabled = counts.pendiente + counts.ambiguo === 0;
@@ -23,7 +26,7 @@ function show(a,b){
     ? 'No hay diferencias para descargar.'
     : 'Incluye pendientes y ambiguos, sin importar el filtro. Los números identifican registros de datos, sin contar el encabezado.';
   e('export-status').textContent = '';
-  e('resultados').hidden=false;e('status').textContent=`${groups.length} grupos revisados. ${counts.pendiente+counts.ambiguo} requieren revisión.`;draw();
+  e('resultados').hidden=false;e('status').textContent=`${groups.length} grupos revisados. ${counts.pendiente+counts.ambiguo} requieren revisión.`;draw();drawManual();
 }
 async function run(load){
   e('error').hidden=true;e('resultados').hidden=true;e('procesar').disabled=e('demo').disabled=true;e('status').textContent='Procesando archivos…';
@@ -48,4 +51,50 @@ e('exportar').addEventListener('click', () => {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   e('export-status').textContent = 'Se solicitó la descarga del informe.';
+});
+
+const labelGroup=(row)=>`${row.fecha} · ${row.ref} · ${es.format(row.monto)} COP`;
+function drawPicks(){
+  const id=e('manual-grupo').value;
+  if(id==='')return;
+  const group=groups[Number(id)];
+  for(const side of ['caja','banco']){
+    const options=group[side].map(r=>new Option(`Registro ${r.registro}`,String(r.registro)));
+    e('manual-'+side).replaceChildren(new Option('Elige un registro',''),...options);
+  }
+  updateLinkButton();
+}
+function updateLinkButton(){
+  e('manual-vincular').disabled=!e('manual-caja').value||!e('manual-banco').value;
+}
+function drawManual(){
+  const selected=e('manual-grupo').value;
+  const available=groups.flatMap((g,id)=>g.estado==='ambiguo'?[new Option(labelGroup(g.caja[0]),String(id))]:[]);
+  e('manual-form').hidden=!available.length;e('manual-vacio').hidden=!!available.length;
+  e('manual-grupo').replaceChildren(...available);
+  if(available.some(o=>o.value===selected))e('manual-grupo').value=selected;
+  drawPicks();
+  e('manual-no-audit').hidden=!!decisions.length;
+  e('manual-auditoria').replaceChildren(...decisions.map((d,index)=>{
+    const li=tag('li',`${labelGroup(original[d.group].caja[0])} · Caja ${d.caja} ↔ Banco ${d.banco} `);
+    const undo=tag('button','Deshacer vínculo');undo.type='button';undo.className='secondary';
+    undo.setAttribute('aria-label',`Deshacer vínculo Caja ${d.caja} con Banco ${d.banco}`);
+    undo.addEventListener('click',()=>{
+      decisions=decisions.filter((_,i)=>i!==index);refresh();
+      e('manual-grupo').value=String(d.group);drawPicks();e('manual-grupo').focus();
+      e('manual-status').textContent=`Vínculo deshecho: Caja ${d.caja} y Banco ${d.banco}.`;
+    });li.append(undo);return li;
+  }));
+}
+e('manual-grupo').addEventListener('change',drawPicks);
+for(const side of ['caja','banco'])e('manual-'+side).addEventListener('change',updateLinkButton);
+e('manual-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(e('manual-vincular').disabled)return;
+  try{
+    const group=Number(e('manual-grupo').value),caja=Number(e('manual-caja').value),banco=Number(e('manual-banco').value);
+    decisions=manuallyPair(original,decisions,group,caja,banco);refresh();
+    e('manual-status').textContent=`Vínculo registrado: Caja ${caja} y Banco ${banco}.`;
+    (e('manual-form').hidden?e('revision-manual'):e('manual-grupo')).focus();
+  }catch(err){e('manual-status').textContent=err.message;}
 });

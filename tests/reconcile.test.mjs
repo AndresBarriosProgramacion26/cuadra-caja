@@ -35,3 +35,34 @@ test('protege referencias que parecen fórmulas y escapa comillas',()=>{
   assert.match(out,/"'=X, ""A""","5"/);
   for(const name of ['+1','@TOTAL','-SUM'])assert.ok(out.includes(`"'${name}"`));
 });
+
+test('vínculos exactos, sin reutilizar; residuo bilateral sigue ambiguo',async()=>{
+ const {manuallyPair,applyManualPairs}=await import('../src/reconcile.mjs');
+ const csv='fecha,referencia,monto_cop\n2026-12-15,A,50\n2026-12-15,A,50\n2026-12-15,B,90\n';
+ const original=reconcile(parseCsv(csv),parseCsv(csv));
+ const one=manuallyPair(original,[],0,1,2);
+ assert.throws(()=>manuallyPair(original,one,0,1,1),/ya está/);
+ assert.throws(()=>manuallyPair(original,one,0,2,2),/ya está/);
+ assert.throws(()=>manuallyPair(original,one,0,3,1),/mismo grupo/);
+ assert.throws(()=>manuallyPair(original,one,1,3,3),/ambiguo/);
+ const remaining=applyManualPairs(original,one);
+ assert.equal(remaining[0].estado,'ambiguo');
+ assert.deepEqual(remaining[0].caja.map(r=>r.registro),[2]);
+ assert.deepEqual(remaining[0].banco.map(r=>r.registro),[1]);
+ assert.match(exportDifferences(remaining),/"ambiguo","1","1","2","1"/);
+ const two=manuallyPair(original,one,0,2,1);
+ assert.equal(applyManualPairs(original,two)[0].estado,'conciliado');
+ assert.equal(exportDifferences(applyManualPairs(original,two)).trim().split('\r\n').length,1);
+ assert.equal(applyManualPairs(original,[])[0].caja.length,2);
+});
+test('residuo unilateral se exporta como pendiente con su número original',async()=>{
+ const {manuallyPair,applyManualPairs}=await import('../src/reconcile.mjs');
+ const csv='fecha,referencia,monto_cop\n2026-12-15,A,50\n';
+ for(const [caja,banco] of [[csv+'2026-12-15,A,50\n',csv],[csv,csv+'2026-12-15,A,50\n']]){
+  const original=reconcile(parseCsv(caja),parseCsv(banco));
+  const after=applyManualPairs(original,manuallyPair(original,[],0,1,1));
+  assert.equal(after[0].estado,'pendiente');
+  assert.deepEqual([...after[0].caja,...after[0].banco].map(r=>r.registro),[2]);
+  assert.match(exportDifferences(after),/"pendiente","[01]","[01]","2?","2?"/);
+ }
+});
