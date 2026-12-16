@@ -37,3 +37,30 @@ export function reconcile(caja,banco){
   }
   return [...groups.values()].map(g=>({...g,estado:!g.caja.length||!g.banco.length?'pendiente':g.caja.length===1&&g.banco.length===1?'conciliado':'ambiguo'}));
 }
+
+// Spreadsheet applications can treat a quoted CSV field as a formula.
+function quoteCell(value, protect = false) {
+  let text = String(value);
+  if (protect && /^[=+@-]/.test(text.trimStart())) text = "'" + text;
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
+export function exportDifferences(groups) {
+  const header = [
+    'fecha', 'referencia', 'monto_cop', 'estado',
+    'cantidad_caja', 'cantidad_banco', 'registros_caja', 'registros_banco',
+  ];
+  const rows = [header.map(value => quoteCell(value)).join(',')];
+  for (const group of groups) {
+    if (group.estado === 'conciliado') continue;
+    const record = group.caja[0] ?? group.banco[0];
+    const cells = [
+      record.fecha, record.ref, record.monto, group.estado,
+      group.caja.length, group.banco.length,
+      group.caja.map(row => row.registro).join('|'),
+      group.banco.map(row => row.registro).join('|'),
+    ];
+    rows.push(cells.map((value, index) => quoteCell(value, index === 1)).join(','));
+  }
+  return '\uFEFF' + rows.join('\r\n') + '\r\n';
+}
