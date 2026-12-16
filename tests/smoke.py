@@ -38,6 +38,28 @@ try:
         ambiguous = next(r for r in rows if r["estado"] == "ambiguo")
         assert ambiguous["registros_caja"] == "3|4"
         expect(button).to_be_focused()
+        for width in (390, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(page.locator("#manual-vincular")).to_be_disabled()
+            page.locator("#manual-caja").select_option("3")
+            expect(page.locator("#manual-vincular")).to_be_disabled()
+            page.locator("#manual-banco").select_option("2")
+            page.locator("#manual-vincular").press("Enter")
+            expect(page.locator("#revision-manual")).to_be_focused()
+            expect(page.locator("#manual-auditoria li")).to_have_count(1)
+            with page.expect_download() as paired:
+                button.press("Enter")
+            with paired.value.path().open(encoding="utf-8-sig", newline="") as handle:
+                remaining = next(r for r in csv.DictReader(handle) if r["referencia"]=="V-003")
+            assert (remaining["estado"],remaining["registros_caja"],remaining["registros_banco"])==("pendiente","4","")
+            page.get_by_role("button",name="Deshacer vínculo Caja 3 con Banco 2").press("Enter")
+            expect(page.locator("#manual-grupo")).to_be_focused()
+            expect(page.locator("#manual-auditoria li")).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+        page.locator("#manual-caja").select_option("3")
+        page.locator("#manual-banco").select_option("2")
+        page.locator("#manual-vincular").press("Enter")
+        expect(page.locator("#manual-auditoria li")).to_have_count(1)
         for target in ("#caja", "#banco"):
             page.locator(target).set_input_files({
                 "name": "prueba.csv", "mimeType": "text/csv",
@@ -45,11 +67,12 @@ try:
             })
         page.get_by_role("button", name="Conciliar archivos").click()
         expect(button).to_be_disabled()
+        expect(page.locator("#manual-auditoria li")).to_have_count(0)
         expect(page.locator("#export-help")).to_contain_text("No hay diferencias")
         assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
         assert not errors, errors
         browser.close()
-    print("Chromium 390 px: teclado, filtro independiente, CSV real, caso sin diferencias.")
+    print("Chromium 390/1280 px: teclado y foco, filtro, vínculo reversible, CSV residual y reinicio.")
 finally:
     server.shutdown()
     server.server_close()
