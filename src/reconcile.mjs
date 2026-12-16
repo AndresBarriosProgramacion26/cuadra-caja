@@ -64,3 +64,29 @@ export function exportDifferences(groups) {
   }
   return '\uFEFF' + rows.join('\r\n') + '\r\n';
 }
+
+// These decisions apply only to the exact groups from the current comparison.
+export function manuallyPair(original, decisions, group, caja, banco) {
+  const source=original[group];
+  if(!source||source.estado!=='ambiguo'||!source.caja.some(r=>r.registro===caja)||!source.banco.some(r=>r.registro===banco))
+    throw Error('Selecciona dos registros del mismo grupo ambiguo.');
+  if(decisions.some(d=>d.group===group&&(d.caja===caja||d.banco===banco)))
+    throw Error('Uno de los registros ya está vinculado.');
+  return [...decisions,{group,caja,banco}];
+}
+
+export function applyManualPairs(original,decisions){
+  const paired=new Map();
+  for(const d of decisions){
+    if(!paired.has(d.group))paired.set(d.group,{caja:new Set(),banco:new Set()});
+    const p=paired.get(d.group);
+    p.caja.add(d.caja);p.banco.add(d.banco);
+  }
+  return original.map((group,index)=>{
+    const p=paired.get(index);
+    if(!p)return group;
+    const caja=group.caja.filter(r=>!p.caja.has(r.registro)), banco=group.banco.filter(r=>!p.banco.has(r.registro));
+    const estado=caja.length&&banco.length?'ambiguo':caja.length||banco.length?'pendiente':'conciliado';
+    return {...group,caja,banco,estado,source:group.caja[0]??group.banco[0]};
+  });
+}
