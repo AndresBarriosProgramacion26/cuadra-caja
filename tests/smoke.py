@@ -72,6 +72,13 @@ try:
         page.get_by_label("Filtrar estado").select_option("conciliado")
         for width in (390, 1280):
             page.set_viewport_size({"width": width, "height": 844})
+            status_filter=page.get_by_label("Filtrar estado")
+            status_filter.select_option("pendiente-banco")
+            expect(page.locator("#filas tr")).to_have_count(1)
+            expect(page.locator("#filas tr")).to_contain_text("T-099")
+            status_filter.select_option("pendiente-caja")
+            expect(page.locator("#filas tr")).to_have_count(1)
+            expect(page.locator("#filas tr")).to_contain_text("V-002")
             expect(page.locator("#manual-vincular")).to_be_disabled()
             page.locator("#manual-caja").select_option("3")
             expect(page.locator("#manual-vincular")).to_be_disabled()
@@ -79,6 +86,12 @@ try:
             page.locator("#manual-vincular").press("Enter")
             expect(page.locator("#revision-manual")).to_be_focused()
             expect(page.locator("#manual-auditoria li")).to_have_count(1)
+            expect(page.locator("#filas tr")).to_have_count(2)
+            expect(page.locator("#filas")).to_contain_text("V-003")
+            status_filter.select_option("pendiente-banco")
+            expect(page.locator("#filas tr")).to_have_count(1)
+            expect(page.locator("#filas tr")).to_contain_text("T-099")
+            status_filter.select_option("pendiente-caja")
             paired_summary=load_summary()
             assert paired_summary["Vínculos manuales activos"]==1
             assert paired_summary["Grupos ambiguos"]==0 and paired_summary["Caja por revisar"]==2
