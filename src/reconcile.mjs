@@ -92,6 +92,12 @@ export function manuallyPair(original, decisions, group, caja, banco) {
   return [...decisions,{group,caja,banco}];
 }
 
+// Keep only the original row numbers: no amounts, references, dates or file names.
+export function exportManualPairs(decisions){
+  const rows=[['registro_caja','registro_banco'],...decisions.map(({caja,banco})=>[caja,banco])];
+  return '\uFEFF'+rows.map(row=>row.map(value=>quoteCell(value)).join(',')).join('\r\n')+'\r\n';
+}
+
 export function applyManualPairs(original,decisions){
   const paired=new Map();
   for(const d of decisions){

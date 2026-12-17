@@ -20,3 +20,7 @@
 ### Búsqueda por referencia
 
 La búsqueda complementa el filtro de estado, no cambia los datos ni el ámbito de exportación. Comunica cuántos grupos se muestran; presenta un mensaje específico cuando no hay coincidencias y devuelve el foco al campo al limpiar. Una nueva conciliación restablece la búsqueda.
+
+### Registro de vínculos revisados
+
+Revisión manual → lista activa → CSV de dos columnas (registros de datos originales de Caja y Banco). Se activa solo si hay al menos una decisión vigente y se actualiza tras vincular, deshacer o cargar otra comparación. Independiente de búsqueda, página y filtro. El botón conserva el foco al descargar, anuncia la cantidad y no incluye valores de los archivos.

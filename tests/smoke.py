@@ -226,8 +226,41 @@ try:
         expect(position).to_contain_text("Página 2 de 400")
         expect(rows).to_have_count(50)
         assert not errors, errors
+        for width in (390, 1280):
+            audit_page=browser.new_page(viewport={"width":width,"height":844})
+            audit_page.on("pageerror",lambda error: errors.append(str(error)))
+            audit_page.goto(f"http://127.0.0.1:{server.server_address[1]}")
+            demo_button=audit_page.get_by_role("button",name="Probar con datos ficticios")
+            demo_button.press("Enter")
+            manual_csv=audit_page.get_by_role("button",name="Descargar vínculos manuales (CSV)")
+            expect(manual_csv).to_be_disabled()
+            audit_page.get_by_label("Filtrar estado").select_option("conciliado")
+            audit_page.get_by_role("searchbox",name="Buscar referencia").fill("no existe")
+            for target,value in (("#manual-caja","3"),("#manual-banco","2")):
+                audit_page.locator(target).select_option(value)
+            audit_page.locator("#manual-vincular").press("Enter")
+            expect(manual_csv).to_be_enabled()
+            with audit_page.expect_download() as active_pair:
+                manual_csv.press("Enter")
+            audit=active_pair.value
+            assert audit.suggested_filename=="cuadra-caja-vinculos-manuales.csv"
+            with audit.path().open(encoding="utf-8-sig",newline="") as handle:
+                assert list(csv.DictReader(handle))==[{"registro_caja":"3","registro_banco":"2"}]
+            expect(manual_csv).to_be_focused()
+            expect(audit_page.locator("#manual-export-status")).to_contain_text("1 vínculo activo")
+            audit_page.get_by_role("button",name="Deshacer vínculo Caja 3 con Banco 2").press("Enter")
+            expect(manual_csv).to_be_disabled()
+            expect(audit_page.locator("#manual-export-status")).to_be_empty()
+            for target,value in (("#manual-caja","3"),("#manual-banco","2")):
+                audit_page.locator(target).select_option(value)
+            audit_page.locator("#manual-vincular").press("Enter")
+            demo_button.press("Enter")
+            expect(manual_csv).to_be_disabled()
+            assert audit_page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+            audit_page.close()
+        assert not errors,errors
         browser.close()
-    print("Chromium 390/1280 px: teclado y foco, filtro, vínculo reversible, CSV residual, período inclusivo, alcance vacío, rango inválido y paginación con 20.000 grupos.")
+    print("Chromium 390/1280 px: teclado y foco, filtro, vínculo reversible, CSV residual, período inclusivo, alcance vacío, rango inválido, CSV de vínculos activos y paginación con 20.000 grupos.")
 finally:
     server.shutdown()
     server.server_close()
