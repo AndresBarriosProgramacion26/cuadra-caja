@@ -26,3 +26,5 @@ En **Revisión manual**, selecciona un grupo ambiguo y un registro de cada fuent
 
 ### Resumen general
 Abre **Resumen general de la conciliación** para revisar y descargar los conteos de la comparación del período aplicado. Separa parejas automáticas y manuales activas, grupos pendientes y ambiguos, y registros por revisar de Caja y Banco. Vincular, deshacer o cargar otra comparación recalcula el resumen. No contiene referencias, montos, fechas ni nombres de archivos, y se puede descargar aunque todo coincida. Para saber cuáles son los registros, usa **Diferencias**.
+
+**Buscar por referencia:** escribe parte de una referencia en la tabla de resultados. No distingue mayúsculas de minúsculas, conserva guiones y se combina con el estado. El contador indica cuántos grupos ves. Limpiar la búsqueda mantiene el estado elegido. Los archivos descargados, el resumen general y la revisión manual siguen incluyendo los mismos datos del período aplicado.
