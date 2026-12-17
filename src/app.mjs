@@ -2,7 +2,8 @@ import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,recon
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
-let original=[],groups=[],decisions=[],summary=null;
+const PAGE_SIZE=50;
+let original=[],groups=[],decisions=[],summary=null,page=1;
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, query=e('buscar-referencia').value;
@@ -10,8 +11,16 @@ function draw(){
   e('limpiar-referencia').disabled=!query;
   const shown=`Mostrando ${es.format(found.length)} de ${es.format(groups.length)} grupos.`;
   if (e('conteo-visible').textContent!==shown) e('conteo-visible').textContent=shown;
+  const pages=Math.max(1,Math.ceil(found.length/PAGE_SIZE));
+  page=Math.min(page,pages);
+  const start=(page-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,found.length);
+  e('paginacion').hidden=pages===1;
+  e('pagina-anterior').disabled=page===1;
+  e('pagina-siguiente').disabled=page===pages;
+  const range=pages>1?`Página ${es.format(page)} de ${es.format(pages)} · Grupos ${es.format(start+1)} a ${es.format(end)}.`:'';
+  if(e('pagina-rango').textContent!==range)e('pagina-rango').textContent=range;
   const fragment=document.createDocumentFragment();
-  for(const g of found){
+  for(const g of found.slice(start,end)){
     const x=g.caja[0]??g.banco[0]??g.source, row=document.createElement('tr');
     const cells=[x.fecha,x.ref,es.format(x.monto),g.caja.length,g.banco.length,labels[g.estado]].map(v=>tag('td',v));
     cells[2].className='num';cells[5].className='badge '+g.estado;row.append(...cells);fragment.append(row);
@@ -26,7 +35,7 @@ function show(a,b,period){
   const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
   const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
   e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
-  decisions=[];e('filtro').value='todos';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
+  decisions=[];page=1;e('filtro').value='todos';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -56,11 +65,19 @@ e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Prom
   try{return new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());}catch{throw Error(`No se pudo leer ${id} como CSV UTF-8.`);}
 })));});
 e('demo').addEventListener('click',()=>run(()=>[muestra([['V-001',45000],['V-002',80000],['V-003',25000],['V-003',25000]]),muestra([['V-001',45000],['V-003',25000],['T-099',-12000]])]));
-e('filtro').addEventListener('change',draw);
-e('buscar-referencia').addEventListener('input',draw);
+function redrawFromStart(){page=1;draw();}
+e('filtro').addEventListener('change',redrawFromStart);
+e('buscar-referencia').addEventListener('input',redrawFromStart);
 e('limpiar-referencia').addEventListener('click',()=>{
-  e('buscar-referencia').value='';e('buscar-referencia').focus();draw();
+  e('buscar-referencia').value='';e('buscar-referencia').focus();redrawFromStart();
 });
+for(const [id,step,other] of [['pagina-anterior',-1,'pagina-siguiente'],['pagina-siguiente',1,'pagina-anterior']]){
+  e(id).addEventListener('click',()=>{
+    if(e(id).disabled)return;
+    page+=step;draw();
+    if(e(id).disabled)e(other).focus();
+  });
+}
 
 function downloadCSV(text,filename){
   const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));

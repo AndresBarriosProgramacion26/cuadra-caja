@@ -17,3 +17,7 @@ fieldset{min-inline-size:0;margin:1rem 0;padding:.85rem 1rem;border:1px solid #b
 legend{padding:0 .35rem;font-weight:700}
 fieldset p{margin:.15rem 0 .8rem}
 #period-result{border-inline-start:3px solid #224e3e;padding-inline-start:.7rem}
+
+.pager{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.pager p{flex-basis:100%;margin:.25rem 0;color:var(--sub)}
+.pager button:disabled{cursor:not-allowed}
