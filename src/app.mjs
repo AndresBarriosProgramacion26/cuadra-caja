@@ -1,11 +1,15 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,reconciliationPeriod,recordsInPeriod} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,reconciliationPeriod,recordsInPeriod,filterGroups} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
 let original=[],groups=[],decisions=[],summary=null;
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
-  const status=e('filtro').value, found=groups.filter(g=>status==='todos'||g.estado===status);
+  const status=e('filtro').value, query=e('buscar-referencia').value;
+  const found=filterGroups(groups,status,query);
+  e('limpiar-referencia').disabled=!query;
+  const shown=`Mostrando ${es.format(found.length)} de ${es.format(groups.length)} grupos.`;
+  if (e('conteo-visible').textContent!==shown) e('conteo-visible').textContent=shown;
   const fragment=document.createDocumentFragment();
   for(const g of found){
     const x=g.caja[0]??g.banco[0]??g.source, row=document.createElement('tr');
@@ -13,7 +17,7 @@ function draw(){
     cells[2].className='num';cells[5].className='badge '+g.estado;row.append(...cells);fragment.append(row);
   }
   e('filas').replaceChildren(fragment);e('tabla').hidden=!found.length;e('vacio').hidden=!!found.length;
-  e('vacio').textContent=groups.length?'No hay grupos con este estado.':'No hay movimientos en la comparación seleccionada.';
+  e('vacio').textContent=groups.length?(query.trim()?'No hay referencias que coincidan con la búsqueda y el estado.':'No hay grupos con este estado.'):'No hay movimientos en la comparación seleccionada.';
 }
 function show(a,b,period){
   const allCaja=parseCsv(a),allBanco=parseCsv(b);
@@ -22,7 +26,7 @@ function show(a,b,period){
   const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
   const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
   e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
-  decisions=[];e('filtro').value='todos';e('manual-status').textContent='';refresh();
+  decisions=[];e('filtro').value='todos';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -53,6 +57,10 @@ e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Prom
 })));});
 e('demo').addEventListener('click',()=>run(()=>[muestra([['V-001',45000],['V-002',80000],['V-003',25000],['V-003',25000]]),muestra([['V-001',45000],['V-003',25000],['T-099',-12000]])]));
 e('filtro').addEventListener('change',draw);
+e('buscar-referencia').addEventListener('input',draw);
+e('limpiar-referencia').addEventListener('click',()=>{
+  e('buscar-referencia').value='';e('buscar-referencia').focus();draw();
+});
 
 function downloadCSV(text,filename){
   const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
