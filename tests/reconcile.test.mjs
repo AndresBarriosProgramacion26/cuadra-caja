@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseCsv,reconcile,exportDifferences} from '../src/reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,exportManualPairs,manuallyPair} from '../src/reconcile.mjs';
 const csv=(...rows)=>'fecha,referencia,monto_cop\n'+rows.join('\n');
 const a='2026-12-15,A,90000', b='2026-12-15,B,-100';
 test('lee BOM, CRLF, comillas escapadas y pesos negativos',()=>{
@@ -65,4 +65,15 @@ test('residuo unilateral se exporta como pendiente con su número original',asyn
   assert.deepEqual([...after[0].caja,...after[0].banco].map(r=>r.registro),[2]);
   assert.match(exportDifferences(after),/"pendiente","[01]","[01]","2?","2?"/);
  }
+});
+
+test('exporta solo los números originales de vínculos activos, en orden de registro',()=>{
+ const original=reconcile(parseCsv(csv(a,b,b)),parseCsv(csv(a,b,b)));
+ const one=manuallyPair(original,[],1,3,2);
+ const both=manuallyPair(original,one,1,2,3);
+ const header='\uFEFF"registro_caja","registro_banco"\r\n';
+ assert.equal(exportManualPairs(both),header+'"3","2"\r\n"2","3"\r\n');
+ assert.equal(exportManualPairs(both.slice(1)),header+'"2","3"\r\n');
+ assert.equal(exportManualPairs([]),header);
+ assert.equal(both.length,2);
 });
