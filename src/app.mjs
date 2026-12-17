@@ -1,4 +1,4 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,reconciliationPeriod,recordsInPeriod,filterGroups} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,exportManualPairs,reconciliationPeriod,recordsInPeriod,filterGroups} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
@@ -118,6 +118,8 @@ function drawManual(){
   if(available.some(o=>o.value===selected))e('manual-grupo').value=selected;
   drawPicks();
   e('manual-no-audit').hidden=!!decisions.length;
+  e('download-manual').disabled=!decisions.length;
+  e('manual-export-status').textContent='';
   e('manual-auditoria').replaceChildren(...decisions.map((d,index)=>{
     const li=tag('li',`${labelGroup(original[d.group].caja[0])} · Caja ${d.caja} ↔ Banco ${d.banco} `);
     const undo=tag('button','Deshacer vínculo');undo.type='button';undo.className='secondary';
@@ -129,6 +131,12 @@ function drawManual(){
     });li.append(undo);return li;
   }));
 }
+e('download-manual').addEventListener('click',()=>{
+  if(!decisions.length||e('resultados').hidden)return;
+  downloadCSV(exportManualPairs(decisions),'cuadra-caja-vinculos-manuales.csv');
+  const count=decisions.length;
+  e('manual-export-status').textContent=`CSV preparado con ${count} ${count===1?'vínculo activo':'vínculos activos'}.`;
+});
 e('manual-grupo').addEventListener('change',drawPicks);
 for(const side of ['caja','banco'])e('manual-'+side).addEventListener('change',updateLinkButton);
 e('manual-form').addEventListener('submit',event=>{
