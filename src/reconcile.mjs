@@ -136,3 +136,13 @@ export function summaryRows(summary){return summaryOrder.map(([key,label,unit])=
 export function exportSummary(summary){
   return '\uFEFF'+[['Métrica','Unidad','Total'],...summaryRows(summary)].map(row=>row.map(x=>quoteCell(x)).join(',')).join('\r\n')+'\r\n';
 }
+
+export function filterGroups(groups, status, reference = '') {
+  const normalize = text => text.normalize('NFC').toLocaleLowerCase('es-CO');
+  const query = normalize(reference.trim());
+  return groups.filter(group => {
+    if (status !== 'todos' && group.estado !== status) return false;
+    const row = group.caja[0] ?? group.banco[0] ?? group.source;
+    return !query || normalize(row.ref).includes(query);
+  });
+}
