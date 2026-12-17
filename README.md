@@ -32,3 +32,5 @@ Abre **Resumen general de la conciliación** para revisar y descargar los conteo
 **Buscar por referencia:** escribe parte de una referencia en la tabla de resultados. No distingue mayúsculas de minúsculas, conserva guiones y se combina con el estado. El contador indica cuántos grupos ves. Limpiar la búsqueda mantiene el estado elegido. Los archivos descargados, el resumen general y la revisión manual siguen incluyendo los mismos datos del período aplicado.
 
 **Navegar resultados largos:** si hay más de 50 grupos tras buscar o filtrar, la tabla se divide en páginas. Los botones indican el rango visible; los CSV y el resumen siguen incluyendo todo el período aplicado. Cambiar la búsqueda o el estado vuelve a la primera página.
+
+**Filtrar pendientes por fuente:** usa **Pendientes solo en Caja** o **Pendientes solo en Banco** para ver los grupos con registros sin pareja únicamente en esa fuente. Los grupos ambiguos siguen aparte. Si una revisión manual deja registros sin pareja de un solo lado, aparecen en la fuente correspondiente. La búsqueda funciona junto con este filtro; las descargas y el resumen siguen cubriendo todo el período aplicado.
