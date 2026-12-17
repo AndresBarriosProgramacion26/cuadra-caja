@@ -147,7 +147,11 @@ export function filterGroups(groups, status, reference = '') {
   const normalize = text => text.normalize('NFC').toLocaleLowerCase('es-CO');
   const query = normalize(reference.trim());
   return groups.filter(group => {
-    if (status !== 'todos' && group.estado !== status) return false;
+    if (status === 'pendiente-caja') {
+      if (group.estado !== 'pendiente' || !group.caja.length || group.banco.length) return false;
+    } else if (status === 'pendiente-banco') {
+      if (group.estado !== 'pendiente' || !group.banco.length || group.caja.length) return false;
+    } else if (status !== 'todos' && group.estado !== status) return false;
     const row = group.caja[0] ?? group.banco[0] ?? group.source;
     return !query || normalize(row.ref).includes(query);
   });

@@ -26,7 +26,10 @@ function draw(){
     cells[2].className='num';cells[5].className='badge '+g.estado;row.append(...cells);fragment.append(row);
   }
   e('filas').replaceChildren(fragment);e('tabla').hidden=!found.length;e('vacio').hidden=!!found.length;
-  e('vacio').textContent=groups.length?(query.trim()?'No hay referencias que coincidan con la búsqueda y el estado.':'No hay grupos con este estado.'):'No hay movimientos en la comparación seleccionada.';
+  const pendingSide=status==='pendiente-caja'?'Caja':status==='pendiente-banco'?'Banco':'';
+  e('vacio').textContent=!groups.length?'No hay movimientos en la comparación seleccionada.'
+    :query.trim()?'No hay referencias que coincidan con la búsqueda y el estado.'
+    :pendingSide?`No hay grupos pendientes solo en ${pendingSide}.`:'No hay grupos con este estado.';
 }
 function show(a,b,period){
   const allCaja=parseCsv(a),allBanco=parseCsv(b);
