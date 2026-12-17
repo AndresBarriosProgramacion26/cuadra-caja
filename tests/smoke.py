@@ -40,6 +40,14 @@ try:
         assert first["Coincidencias automáticas"]==1 and first["Vínculos manuales activos"]==0
         assert first["Grupos ambiguos"]==1 and first["Caja por revisar"]==3
 
+        search=page.get_by_role("searchbox",name="Buscar referencia")
+        clear=page.get_by_role("button",name="Limpiar búsqueda")
+        search.fill("v-003")
+        expect(page.locator("#filas tr")).to_have_count(0)
+        expect(page.locator("#vacio")).to_contain_text("No hay referencias")
+        expect(page.locator("#conteo-visible")).to_have_text("Mostrando 0 de 4 grupos.")
+        expect(page.locator("#manual-form")).to_be_visible()
+
         button = page.get_by_role("button", name="Descargar diferencias (CSV)")
         button.focus()
         with page.expect_download() as result:
@@ -52,6 +60,15 @@ try:
         ambiguous = next(r for r in rows if r["estado"] == "ambiguo")
         assert ambiguous["registros_caja"] == "3|4"
         expect(button).to_be_focused()
+        clear.press("Enter")
+        expect(search).to_be_focused()
+        expect(page.locator("#filas tr")).to_have_count(1)
+        page.get_by_label("Filtrar estado").select_option("ambiguo")
+        search.fill(" v-003 ")
+        expect(page.locator("#filas tr")).to_have_count(1)
+        expect(page.locator("#conteo-visible")).to_have_text("Mostrando 1 de 4 grupos.")
+        clear.press("Enter")
+        page.get_by_label("Filtrar estado").select_option("conciliado")
         for width in (390, 1280):
             page.set_viewport_size({"width": width, "height": 844})
             expect(page.locator("#manual-vincular")).to_be_disabled()
@@ -78,6 +95,7 @@ try:
         page.locator("#manual-banco").select_option("2")
         page.locator("#manual-vincular").press("Enter")
         expect(page.locator("#manual-auditoria li")).to_have_count(1)
+        search.fill("v-003")
         for target in ("#caja", "#banco"):
             page.locator(target).set_input_files({
                 "name": "prueba.csv", "mimeType": "text/csv",
@@ -85,6 +103,7 @@ try:
             })
         page.get_by_role("button", name="Conciliar archivos").click()
         expect(button).to_be_disabled()
+        expect(search).to_have_value("")
         expect(page.locator("#manual-auditoria li")).to_have_count(0)
         expect(page.locator("#export-help")).to_contain_text("No hay diferencias")
         final=load_summary()
