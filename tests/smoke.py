@@ -1,5 +1,6 @@
 """Local end-to-end test of reconciliation and export; no network service."""
 import csv
+import io
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -171,11 +172,21 @@ try:
             expect(nxt).to_be_disabled()
             expect(prev).to_be_focused()
             expect(button).to_be_enabled()
-            with page.expect_download(timeout=8000) as complete:
-                button.click()
-                expect(page.locator("#export-status")).to_contain_text("Se solicitó")
-            with complete.value.path().open(encoding="utf-8-sig",newline="") as handle:
-                refs=[row["referencia"] for row in csv.DictReader(handle)]
+            # Inspect the Blob from the real download handler without asking
+            # Chromium to start repeated file downloads from the same page.
+            page.evaluate("""() => {
+                window.cuadraCapture = null;
+                const create = URL.createObjectURL;
+                URL.createObjectURL = function (blob) {
+                    window.cuadraCapture = blob.text();
+                    URL.createObjectURL = create;
+                    return create.call(URL, blob);
+                };
+            }""")
+            button.click()
+            expect(page.locator("#export-status")).to_contain_text("Se solicitó")
+            contents=page.evaluate("() => window.cuadraCapture")
+            refs=[row["referencia"] for row in csv.DictReader(io.StringIO(contents.lstrip("\ufeff")))]
             assert refs==[f"F-{i:03d}" for i in range(1,121)]
             search.fill("f-")
             expect(position).to_contain_text("Página 1 de 3")
