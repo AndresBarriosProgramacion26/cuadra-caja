@@ -162,7 +162,7 @@ try:
         rows=page.locator("#filas tr")
         def put_rows(selector, refs):
             content="fecha,referencia,monto_cop\n"+"".join(
-                f"2026-12-15,{ref},500\n" for ref in refs
+                f"2026-12-15,{ref},{(900000 if ref == 'F-119' else -900000 if ref == 'F-120' else 500)}\n" for ref in refs
             )
             page.locator(selector).set_input_files({
                 "name":"paginacion.csv", "mimeType":"text/csv", "buffer":content.encode(),
@@ -184,6 +184,14 @@ try:
             expect(rows.first).to_contain_text("F-101")
             expect(nxt).to_be_disabled()
             expect(prev).to_be_focused()
+            order=page.get_by_label("Orden de resultados")
+            expect(order).to_have_value("original")
+            order.press("End")
+            expect(order).to_have_value("monto")
+            expect(order).to_be_focused()
+            expect(position).to_contain_text("Página 1 de 3")
+            expect(rows.nth(0)).to_contain_text("F-119")
+            expect(rows.nth(1)).to_contain_text("F-120")
             expect(button).to_be_enabled()
             # Inspect the Blob from the real download handler without asking
             # Chromium to start repeated file downloads from the same page.
@@ -204,6 +212,8 @@ try:
             search.fill("f-")
             expect(position).to_contain_text("Página 1 de 3")
             expect(search).to_be_focused()
+            expect(rows.first).to_contain_text("F-119")
+            order.press("Home")
             expect(rows.first).to_contain_text("F-001")
             nxt.press("Enter")
             page.get_by_label("Filtrar estado").select_option("pendiente")
