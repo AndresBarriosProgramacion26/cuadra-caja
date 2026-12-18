@@ -1,4 +1,4 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,exportManualPairs,reconciliationPeriod,recordsInPeriod,filterGroups} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,exportManualPairs,reconciliationPeriod,recordsInPeriod,filterGroups,orderGroups} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
@@ -7,7 +7,7 @@ let original=[],groups=[],decisions=[],summary=null,page=1;
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, query=e('buscar-referencia').value;
-  const found=filterGroups(groups,status,query);
+  const found=orderGroups(filterGroups(groups,status,query),e('orden').value);
   e('limpiar-referencia').disabled=!query;
   const shown=`Mostrando ${es.format(found.length)} de ${es.format(groups.length)} grupos.`;
   if (e('conteo-visible').textContent!==shown) e('conteo-visible').textContent=shown;
@@ -38,7 +38,7 @@ function show(a,b,period){
   const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
   const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
   e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
-  decisions=[];page=1;e('filtro').value='todos';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
+  decisions=[];page=1;e('filtro').value='todos';e('orden').value='original';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -70,6 +70,7 @@ e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Prom
 e('demo').addEventListener('click',()=>run(()=>[muestra([['V-001',45000],['V-002',80000],['V-003',25000],['V-003',25000]]),muestra([['V-001',45000],['V-003',25000],['T-099',-12000]])]));
 function redrawFromStart(){page=1;draw();}
 e('filtro').addEventListener('change',redrawFromStart);
+e('orden').addEventListener('change',redrawFromStart);
 e('buscar-referencia').addEventListener('input',redrawFromStart);
 e('limpiar-referencia').addEventListener('click',()=>{
   e('buscar-referencia').value='';e('buscar-referencia').focus();redrawFromStart();
