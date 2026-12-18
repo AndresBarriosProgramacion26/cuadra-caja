@@ -28,3 +28,5 @@ Revisión manual → lista activa → CSV de dos columnas (registros de datos or
 **Pendientes por fuente:** el filtro de la tabla ofrece una vista por lado según el estado y los registros restantes después de aplicar los vínculos manuales. Nunca reclasifica ni confirma coincidencias. Las descargas, las métricas y las opciones de revisión no dependen de la vista.
 
 **Orden por monto:** después de aplicar los filtros, la vista puede ordenar por valor absoluto con enteros exactos y empates estables, antes de paginar. Cambiar el orden vuelve a la primera página sin mover el foco; iniciar otra comparación lo restablece. No es un orden de saldos ni modifica los datos de origen, la revisión manual o la descarga.
+
+**Rango de monto:** tabla → límites opcionales → Aplicar rango o Quitar rango. Enter aplica; quitar devuelve el foco al mínimo. Validación en texto, rango activo siempre visible y límites inclusivos con BigInt. El filtro se combina antes de paginar y solo cambia la tabla.

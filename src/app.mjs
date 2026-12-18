@@ -1,13 +1,25 @@
-import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,exportManualPairs,reconciliationPeriod,recordsInPeriod,filterGroups,orderGroups} from './reconcile.mjs';
+import {parseCsv,reconcile,exportDifferences,manuallyPair,applyManualPairs,reconciliationSummary,summaryRows,exportSummary,exportManualPairs,reconciliationPeriod,recordsInPeriod,filterGroups,orderGroups,amountRange} from './reconcile.mjs';
 const e=id=>document.getElementById(id), es=new Intl.NumberFormat('es-CO');
 const labels={conciliado:'Conciliados',pendiente:'Pendientes',ambiguo:'Ambiguos'};
 const muestra=xs=>'fecha,referencia,monto_cop\n'+xs.map(([ref,monto])=>`2026-12-15,${ref},${monto}`).join('\n');
 const PAGE_SIZE=50;
-let original=[],groups=[],decisions=[],summary=null,page=1;
+let original=[],groups=[],decisions=[],summary=null,page=1,appliedAmount=amountRange('','');
+function setAmountRange(next){
+  appliedAmount=next;
+  e('monto-error').hidden=true;e('monto-error').textContent='';
+  const {min,max}=appliedAmount;
+  e('monto-aplicado').textContent=min!==null&&max!==null?`Rango aplicado: ${es.format(min)} a ${es.format(max)} COP.`:
+    min!==null?`Rango aplicado: desde ${es.format(min)} COP.`:
+    max!==null?`Rango aplicado: hasta ${es.format(max)} COP.`:'Sin rango de monto aplicado.';
+}
+function clearAmountRange(){
+  e('monto-min').value=e('monto-max').value='';
+  setAmountRange(amountRange('',''));
+}
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, query=e('buscar-referencia').value;
-  const found=orderGroups(filterGroups(groups,status,query),e('orden').value);
+  const found=orderGroups(filterGroups(groups,status,query,appliedAmount),e('orden').value);
   e('limpiar-referencia').disabled=!query;
   const shown=`Mostrando ${es.format(found.length)} de ${es.format(groups.length)} grupos.`;
   if (e('conteo-visible').textContent!==shown) e('conteo-visible').textContent=shown;
@@ -28,6 +40,7 @@ function draw(){
   e('filas').replaceChildren(fragment);e('tabla').hidden=!found.length;e('vacio').hidden=!!found.length;
   const pendingSide=status==='pendiente-caja'?'Caja':status==='pendiente-banco'?'Banco':'';
   e('vacio').textContent=!groups.length?'No hay movimientos en la comparación seleccionada.'
+    :(appliedAmount.min!==null||appliedAmount.max!==null)?'No hay grupos que coincidan con el rango de monto y los otros filtros.'
     :query.trim()?'No hay referencias que coincidan con la búsqueda y el estado.'
     :pendingSide?`No hay grupos pendientes solo en ${pendingSide}.`:'No hay grupos con este estado.';
 }
@@ -38,7 +51,7 @@ function show(a,b,period){
   const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
   const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
   e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
-  decisions=[];page=1;e('filtro').value='todos';e('orden').value='original';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
+  clearAmountRange();decisions=[];page=1;e('filtro').value='todos';e('orden').value='original';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -69,6 +82,18 @@ e('carga').addEventListener('submit',event=>{event.preventDefault();run(()=>Prom
 })));});
 e('demo').addEventListener('click',()=>run(()=>[muestra([['V-001',45000],['V-002',80000],['V-003',25000],['V-003',25000]]),muestra([['V-001',45000],['V-003',25000],['T-099',-12000]])]));
 function redrawFromStart(){page=1;draw();}
+e('rango-monto').addEventListener('submit',event=>{
+  event.preventDefault();
+  try{
+    setAmountRange(amountRange(e('monto-min').value,e('monto-max').value));redrawFromStart();
+  }catch(err){
+    e('monto-error').hidden=false;
+    e('monto-error').textContent=err.message+' Se mantiene el rango anterior.';
+  }
+});
+e('limpiar-monto').addEventListener('click',()=>{
+  clearAmountRange();e('monto-min').focus();redrawFromStart();
+});
 e('filtro').addEventListener('change',redrawFromStart);
 e('orden').addEventListener('change',redrawFromStart);
 e('buscar-referencia').addEventListener('input',redrawFromStart);

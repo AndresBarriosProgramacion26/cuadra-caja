@@ -143,7 +143,20 @@ export function exportSummary(summary){
   return '\uFEFF'+[['Métrica','Unidad','Total'],...summaryRows(summary)].map(row=>row.map(x=>quoteCell(x)).join(',')).join('\r\n')+'\r\n';
 }
 
-export function filterGroups(groups, status, reference = '') {
+const absoluteAmount = row => row.monto < 0n ? -row.monto : row.monto;
+
+export function amountRange(minimum, maximum) {
+  const parse = value => {
+    if (value === '') return null;
+    if (!/^[0-9]{1,15}$/.test(value)) throw new Error('Usa hasta 15 dígitos, sin signo ni separadores.');
+    return BigInt(value);
+  };
+  const min = parse(minimum), max = parse(maximum);
+  if (min !== null && max !== null && min > max) throw new Error('El mínimo no puede superar al máximo.');
+  return {min, max};
+}
+
+export function filterGroups(groups, status, reference = '', {min = null, max = null} = {}) {
   const normalize = text => text.normalize('NFC').toLocaleLowerCase('es-CO');
   const query = normalize(reference.trim());
   return groups.filter(group => {
@@ -153,7 +166,9 @@ export function filterGroups(groups, status, reference = '') {
       if (group.estado !== 'pendiente' || !group.banco.length || group.caja.length) return false;
     } else if (status !== 'todos' && group.estado !== status) return false;
     const row = group.caja[0] ?? group.banco[0] ?? group.source;
-    return !query || normalize(row.ref).includes(query);
+    const amount = absoluteAmount(row);
+    return (min === null || amount >= min) && (max === null || amount <= max)
+      && (!query || normalize(row.ref).includes(query));
   });
 }
 
@@ -161,10 +176,7 @@ export function filterGroups(groups, status, reference = '') {
 // Visual ordering only. Keep the original order for equal magnitudes.
 export function orderGroups(groups, order) {
   if (order !== 'monto') return groups;
-  const magnitude = group => {
-    const amount = (group.caja[0] ?? group.banco[0] ?? group.source).monto;
-    return amount < 0n ? -amount : amount;
-  };
+  const magnitude = group => absoluteAmount(group.caja[0] ?? group.banco[0] ?? group.source);
   return groups.map(group => ({group, amount: magnitude(group)})).sort((a,b)=>
     a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1
   ).map(({group})=>group);
