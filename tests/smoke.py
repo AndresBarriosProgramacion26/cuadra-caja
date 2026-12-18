@@ -223,6 +223,35 @@ try:
             expect(rows).to_have_count(1)
             expect(rows.first).to_contain_text("F-120")
             assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+        for width in (390,1280):
+            page.set_viewport_size({"width":width,"height":844})
+            def csv_payload(records):
+                return {"name":"ficticio.csv","mimeType":"text/csv","buffer":(
+                    "fecha,referencia,monto_cop\n"+ "\n".join(records) + "\n").encode()}
+            page.locator("#caja").set_input_files(csv_payload(
+                [f"2026-07-01,Lote-{i:02d},100" for i in range(51)]+["2026-08-01,Lote-reciente,100"]))
+            page.locator("#banco").set_input_files(csv_payload(["2026-06-01,Lote-antiguo,-100"]))
+            submit.press("Enter")
+            order=page.get_by_label("Orden de resultados")
+            expect(order).to_have_value("original")
+            nxt.press("Enter")
+            expect(position).to_contain_text("Página 2 de 2")
+            search.fill("Lote")
+            nxt.press("Enter")
+            order.press("Home")
+            order.press("ArrowDown")
+            expect(order).to_have_value("fecha-reciente")
+            expect(order).to_be_focused()
+            expect(position).to_contain_text("Página 1 de 2")
+            expect(rows.first).to_contain_text("Lote-reciente")
+            expect(rows.nth(1)).to_contain_text("Lote-00")
+            order.press("ArrowDown")
+            expect(order).to_have_value("fecha-antigua")
+            expect(rows.first).to_contain_text("Lote-antiguo")
+            expect(rows.nth(1)).to_contain_text("Lote-00")
+            page.get_by_label("Filtrar estado").select_option("pendiente-caja")
+            expect(rows.first).to_contain_text("Lote-00")
+            assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
         ambiguous=[f"D-{i:03d}" for i in range(1,52)]
         put_rows("#caja",[ref for ref in ambiguous for _ in range(2)])
         put_rows("#banco",ambiguous)

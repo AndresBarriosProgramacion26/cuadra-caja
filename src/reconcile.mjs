@@ -178,8 +178,15 @@ export function filterGroups(groups, status, reference = '', {min = null, max = 
 
 // Visual ordering only. Keep the original order for equal magnitudes.
 export function orderGroups(groups, order) {
+  const representative = group => group.caja[0] ?? group.banco[0] ?? group.source;
+  if (order === 'fecha-reciente' || order === 'fecha-antigua') {
+    const direction = order === 'fecha-reciente' ? -1 : 1;
+    return groups.map(group => ({group, date: representative(group).fecha}))
+      .sort((a,b)=>a.date===b.date ? 0 : (a.date<b.date ? -1 : 1)*direction)
+      .map(({group})=>group);
+  }
   if (order !== 'monto') return groups;
-  const magnitude = group => absoluteAmount(group.caja[0] ?? group.banco[0] ?? group.source);
+  const magnitude = group => absoluteAmount(representative(group));
   return groups.map(group => ({group, amount: magnitude(group)})).sort((a,b)=>
     a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1
   ).map(({group})=>group);
