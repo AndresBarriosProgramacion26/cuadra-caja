@@ -40,3 +40,18 @@ test('ordena por magnitud exacta, deja empates estables y no altera los grupos o
   assert.equal(names(orderGroups([...groups,resolved],'monto'))[0],'resuelto');
   assert.deepEqual(names(orderGroups(filterGroups(groups,'pendiente-banco'),'monto')),['mayor negativo','empate negativo']);
 });
+
+test('ordena fechas civiles en ambos sentidos y mantiene empates y enlaces resueltos',()=>{
+  const row=(ref,fecha,registro)=>({ref,fecha,monto:100n,registro});
+  const entries=[
+    row('Junio','2026-06-02',1),row('Antiguo','2025-12-31',2),
+    row('Junio 2','2026-06-02',3)
+  ];
+  const bank=row('Reciente','2027-01-01',1);
+  const resolved={estado:'conciliado',caja:[],banco:[],source:row('Vinculado','2026-01-01',1)};
+  const groups=[...applyManualPairs(reconcile(entries,[bank]),[]),resolved];
+  const names=xs=>xs.map(g=>(g.caja[0]??g.banco[0]??g.source).ref);
+  assert.deepEqual(names(orderGroups(groups,'fecha-reciente')),['Reciente','Junio','Junio 2','Vinculado','Antiguo']);
+  assert.deepEqual(names(orderGroups(groups,'fecha-antigua')),['Antiguo','Vinculado','Junio','Junio 2','Reciente']);
+  assert.deepEqual(names(groups),['Junio','Antiguo','Junio 2','Reciente','Vinculado']);
+});
