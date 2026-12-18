@@ -30,3 +30,5 @@ Revisión manual → lista activa → CSV de dos columnas (registros de datos or
 **Orden por monto:** después de aplicar los filtros, la vista puede ordenar por valor absoluto con enteros exactos y empates estables, antes de paginar. Cambiar el orden vuelve a la primera página sin mover el foco; iniciar otra comparación lo restablece. No es un orden de saldos ni modifica los datos de origen, la revisión manual o la descarga.
 
 **Rango de monto:** tabla → límites opcionales → Aplicar rango o Quitar rango. Enter aplica; quitar devuelve el foco al mínimo. Validación en texto, rango activo siempre visible y límites inclusivos con BigInt. El filtro se combina antes de paginar y solo cambia la tabla.
+
+**Signo del monto:** selector nativo en diagnóstico. Compara los pesos enteros con cero antes de ordenar y paginar. Se combina con estado, referencia y rango absoluto; distingue cero de positivo y negativo. El foco permanece en el selector y la lista vuelve a página 1. No cambia métricas, conciliación, vínculos ni CSV.
