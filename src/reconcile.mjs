@@ -156,7 +156,7 @@ export function amountRange(minimum, maximum) {
   return {min, max};
 }
 
-export function filterGroups(groups, status, reference = '', {min = null, max = null} = {}) {
+export function filterGroups(groups, status, reference = '', {min = null, max = null} = {}, sign = 'todos') {
   const normalize = text => text.normalize('NFC').toLocaleLowerCase('es-CO');
   const query = normalize(reference.trim());
   return groups.filter(group => {
@@ -166,6 +166,9 @@ export function filterGroups(groups, status, reference = '', {min = null, max = 
       if (group.estado !== 'pendiente' || !group.banco.length || group.caja.length) return false;
     } else if (status !== 'todos' && group.estado !== status) return false;
     const row = group.caja[0] ?? group.banco[0] ?? group.source;
+    if ((sign === 'positivo' && row.monto <= 0n)
+        || (sign === 'negativo' && row.monto >= 0n)
+        || (sign === 'cero' && row.monto !== 0n)) return false;
     const amount = absoluteAmount(row);
     return (min === null || amount >= min) && (max === null || amount <= max)
       && (!query || normalize(row.ref).includes(query));

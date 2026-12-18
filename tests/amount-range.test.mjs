@@ -18,3 +18,17 @@ test('rejects reversed bounds and anything other than up to 15 digits',()=>{
   assert.throws(()=>amountRange('2','1'));
   assert.deepEqual(amountRange('',''),{min:null,max:null});
 });
+
+test('the signed filter treats zero separately and composes with range and source',()=>{
+  const header='fecha,referencia,monto_cop\n';
+  const caja=parseCsv(header+'2026-12-15,K-A,12\n2026-12-15,K-B,0\n');
+  const banco=parseCsv(header+'2026-12-15,K-C,-12\n2026-12-15,K-D,-12\n2026-12-15,K-D,-12\n');
+  const rows=reconcile(caja,banco), range=amountRange('12','12');
+  const report=exportDifferences(rows);
+  const refs=items=>items.map(g=>(g.caja[0]??g.banco[0]).ref);
+  assert.deepEqual(refs(filterGroups(rows,'todos','k',range,'positivo')),['K-A']);
+  assert.deepEqual(refs(filterGroups(rows,'pendiente-banco','k-c',range,'negativo')),['K-C']);
+  assert.deepEqual(refs(filterGroups(rows,'todos','k',amountRange('',''),'cero')),['K-B']);
+  assert.deepEqual(refs(filterGroups(rows,'todos','k',range,'cero')),[]);
+  assert.equal(exportDifferences(rows),report);
+});

@@ -19,7 +19,8 @@ function clearAmountRange(){
 function tag(name,value){const x=document.createElement(name);x.textContent=value;return x;}
 function draw(){
   const status=e('filtro').value, query=e('buscar-referencia').value;
-  const found=orderGroups(filterGroups(groups,status,query,appliedAmount),e('orden').value);
+  const sign=e('filtro-signo').value;
+  const found=orderGroups(filterGroups(groups,status,query,appliedAmount,sign),e('orden').value);
   e('limpiar-referencia').disabled=!query;
   const shown=`Mostrando ${es.format(found.length)} de ${es.format(groups.length)} grupos.`;
   if (e('conteo-visible').textContent!==shown) e('conteo-visible').textContent=shown;
@@ -41,6 +42,7 @@ function draw(){
   const pendingSide=status==='pendiente-caja'?'Caja':status==='pendiente-banco'?'Banco':'';
   e('vacio').textContent=!groups.length?'No hay movimientos en la comparación seleccionada.'
     :(appliedAmount.min!==null||appliedAmount.max!==null)?'No hay grupos que coincidan con el rango de monto y los otros filtros.'
+    :sign!=='todos'?'No hay grupos que coincidan con el signo del monto y los otros filtros.'
     :query.trim()?'No hay referencias que coincidan con la búsqueda y el estado.'
     :pendingSide?`No hay grupos pendientes solo en ${pendingSide}.`:'No hay grupos con este estado.';
 }
@@ -51,7 +53,7 @@ function show(a,b,period){
   const {start,end}=period, excluded=allCaja.length+allBanco.length-caja.length-banco.length;
   const scope=start&&end?`${start} a ${end}`:start?`desde ${start}`:end?`hasta ${end}`:'todos los movimientos';
   e('period-result').textContent=`Período aplicado: ${scope}. Fuera del período: ${es.format(excluded)}.`;
-  clearAmountRange();decisions=[];page=1;e('filtro').value='todos';e('orden').value='original';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
+  clearAmountRange();decisions=[];page=1;e('filtro').value='todos';e('filtro-signo').value='todos';e('orden').value='original';e('buscar-referencia').value='';e('manual-status').textContent='';refresh();
 }
 function refresh(){
   groups=applyManualPairs(original,decisions);
@@ -95,6 +97,7 @@ e('limpiar-monto').addEventListener('click',()=>{
   clearAmountRange();e('monto-min').focus();redrawFromStart();
 });
 e('filtro').addEventListener('change',redrawFromStart);
+e('filtro-signo').addEventListener('change',redrawFromStart);
 e('orden').addEventListener('change',redrawFromStart);
 e('buscar-referencia').addEventListener('input',redrawFromStart);
 e('limpiar-referencia').addEventListener('click',()=>{
