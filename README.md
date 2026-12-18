@@ -40,3 +40,5 @@ Abre **Resumen general de la conciliación** para revisar y descargar los conteo
 **Rango de monto (COP):** aplica un mínimo, un máximo o ambos; se incluye cada límite y se ignora el signo. Un rango inválido no cambia la tabla. El rango solo afecta la vista junto con el estado, la referencia y el orden; no modifica los CSV. Una nueva conciliación lo limpia.
 
 **Filtrar por signo:** en **Signo del monto**, elige positivos, negativos o solo cero. Lee el signo tal como aparece en el CSV; no interpreta el movimiento como ingreso o egreso. Puedes combinarlo con el rango de valor absoluto. Cambia solo la vista y se restablece al conciliar otra vez.
+
+**Ordenar por fecha:** elige **Fecha más reciente** o **Fecha más antigua**. La fecha se toma directamente del CSV, sin conversión de zona horaria. Los empates mantienen el orden original. Cambiar el orden vuelve a la primera página, conserva los filtros y no cambia las descargas ni la revisión manual.
