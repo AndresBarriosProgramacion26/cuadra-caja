@@ -26,3 +26,5 @@ La búsqueda complementa el filtro de estado, no cambia los datos ni el ámbito 
 Revisión manual → lista activa → CSV de dos columnas (registros de datos originales de Caja y Banco). Se activa solo si hay al menos una decisión vigente y se actualiza tras vincular, deshacer o cargar otra comparación. Independiente de búsqueda, página y filtro. El botón conserva el foco al descargar, anuncia la cantidad y no incluye valores de los archivos.
 
 **Pendientes por fuente:** el filtro de la tabla ofrece una vista por lado según el estado y los registros restantes después de aplicar los vínculos manuales. Nunca reclasifica ni confirma coincidencias. Las descargas, las métricas y las opciones de revisión no dependen de la vista.
+
+**Orden por monto:** después de aplicar los filtros, la vista puede ordenar por valor absoluto con enteros exactos y empates estables, antes de paginar. Cambiar el orden vuelve a la primera página sin mover el foco; iniciar otra comparación lo restablece. No es un orden de saldos ni modifica los datos de origen, la revisión manual o la descarga.
