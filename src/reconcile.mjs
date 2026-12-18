@@ -156,3 +156,16 @@ export function filterGroups(groups, status, reference = '') {
     return !query || normalize(row.ref).includes(query);
   });
 }
+
+
+// Visual ordering only. Keep the original order for equal magnitudes.
+export function orderGroups(groups, order) {
+  if (order !== 'monto') return groups;
+  const magnitude = group => {
+    const amount = (group.caja[0] ?? group.banco[0] ?? group.source).monto;
+    return amount < 0n ? -amount : amount;
+  };
+  return groups.map(group => ({group, amount: magnitude(group)})).sort((a,b)=>
+    a.amount === b.amount ? 0 : a.amount > b.amount ? -1 : 1
+  ).map(({group})=>group);
+}
