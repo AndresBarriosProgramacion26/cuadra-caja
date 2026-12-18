@@ -293,6 +293,17 @@ try:
             with page.expect_download() as original_download:
                 download.press("Enter")
             original_bytes=original_download.value.path().read_bytes()
+            sign=page.get_by_label("Signo del monto")
+            sign.press("End")
+            expect(sign).to_be_focused()
+            expect(page.locator("#vacio")).to_contain_text("signo del monto")
+            sign.press("ArrowUp")
+            expect(sign).to_have_value("negativo")
+            expect(page.locator("#filas tr")).to_have_count(1)
+            expect(page.locator("#filas")).to_contain_text("T-099")
+            with page.expect_download() as sign_download:
+                download.press("Enter")
+            assert sign_download.value.path().read_bytes() == original_bytes
             lo, hi=page.get_by_label("Mínimo (COP)"), page.get_by_label("Máximo (COP)")
             lo.fill("12000")
             hi.fill("12000")
@@ -306,6 +317,7 @@ try:
             expect(page.locator("#filas")).to_contain_text("T-099")
             page.get_by_label("Filtrar estado").select_option("pendiente-caja")
             expect(page.locator("#vacio")).to_contain_text("rango de monto")
+            sign.press("Home")
             with page.expect_download() as filtered_download:
                 download.press("Enter")
             assert filtered_download.value.path().read_bytes() == original_bytes
@@ -315,8 +327,10 @@ try:
             expect(page.locator("#monto-error")).to_be_hidden()
             lo.fill("100")
             lo.press("Enter")
+            sign.select_option("negativo")
             demo.press("Enter")
             expect(lo).to_have_value("")
+            expect(sign).to_have_value("todos")
             expect(page.locator("#monto-aplicado")).to_have_text("Sin rango de monto aplicado.")
             expect(page.locator("#filas tr")).to_have_count(4)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
